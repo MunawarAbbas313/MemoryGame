@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Memory Match — Pixel Perfect</title>
+
+  <!-- Google Font (optional, gives nicer UI) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1: #0f172a;
+      --bg-2: #071029;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --glass: rgba(255,255,255,0.06);
+      --glass-2: rgba(255,255,255,0.03);
+      --card-w: 120px; /* base card size (responsive handled below) */
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.12), transparent 8%),
+                  linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      color: #e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Page container */
+    .wrap{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:36px;
+    }
+
+    .panel {
+      width:100%;
+      max-width:980px;
+      border-radius:18px;
+      padding:22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      backdrop-filter: blur(8px) saturate(120%);
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:24px;
+    }
+
+    /* Left sidebar with stats */
+    .sidebar{
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.016), rgba(255,255,255,0.008));
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-height:360px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+
+    .title {
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo {
+      width:56px;height:56px;border-radius:12px;
+      display:grid;place-items:center;
+      background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(6,182,212,0.12));
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 6px 18px rgba(7,10,26,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      font-weight:700;
+      color: white;
+      font-size:20px;
+    }
+    h1{
+      font-size:18px;margin:0;font-weight:700;
+      letter-spacing:0.2px;
+    }
+    p.lead{margin:0;color:rgba(230,238,248,0.72);font-size:13px}
+
+    .stats {
+      width:100%;
+      display:grid;
+      grid-template-columns: repeat(2,1fr);
+      gap:12px;
+      margin-top:6px;
+    }
+
+    .stat {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:12px;border-radius:10px;
+      display:flex;flex-direction:column;gap:6px;
+      align-items:flex-start;
+      border:1px solid rgba(255,255,255,0.03);
+      width:100%;
+    }
+    .stat .label{font-size:12px;color:rgba(230,238,248,0.6)}
+    .stat .value{font-weight:700;font-size:16px}
+
+    .progress-wrap{
+      width:100%;
+      margin-top:6px;
+    }
+    .progress-bar{
+      height:10px;border-radius:999px;background:var(--glass-2);overflow:hidden;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .progress-bar > i{
+      display:block;height:100%;width:0%;
+      background: linear-gradient(90deg,var(--accent),var(--accent-2));
+      transform-origin:left center;
+      transition:width 450ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    .controls {
+      width:100%;
+      display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;
+    }
+    .btn {
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      padding:9px 12px;border-radius:10px;
+      cursor:pointer;color: #eaf6ff;font-weight:600;font-size:13px;
+      display:inline-flex;gap:8px;align-items:center;justify-content:center;
+      min-width:120px;
+    }
+    .btn.secondary{background:transparent;border:1px dashed rgba(255,255,255,0.04);min-width:80px;font-weight:500}
+    .btn:active{transform:translateY(1px)}
+
+    .rating {
+      display:flex;gap:8px;align-items:center;margin-top:6px;
+      color: #f8e66a;
+      font-weight:700;
+    }
+
+    /* Board area */
+    .board-wrap{
+      padding:16px;border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.02);
+      display:flex;flex-direction:column;gap:12px;
+      min-height:360px;
+    }
+
+    .board-header{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;
+    }
+    .subtitle{font-size:13px;color:rgba(230,238,248,0.68)}
+    .small-meta{font-size:13px;color:rgba(230,238,248,0.62)}
+
+    /* Grid */
+    .grid{
+      margin-top:6px;
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:14px;
+      align-items:stretch;
+      justify-items:center;
+      padding:8px;
+    }
+
+    /* Card */
+    .card {
+      width:100%;
+      max-width: var(--card-w);
+      aspect-ratio: 1/1;
+      perspective:1200px;
+      cursor:pointer;
+      position:relative;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 160ms ease;
+    }
+    .card:active{transform:scale(0.995)}
+    .card.locked{cursor:default;opacity:0.98;transform:scale(1)}
+    .card .inner{
+      position:absolute;inset:0;border-radius:12px;
+      transform-style:preserve-3d;
+      transition: transform 600ms cubic-bezier(.2,.9,.3,1);
+      box-shadow: 0 10px 20px rgba(2,6,23,0.45);
+    }
+    .card.flip .inner{
+      transform: rotateY(180deg) translateZ(0);
+    }
+    .face{
+      position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;display:grid;place-items:center;
+      overflow:hidden;
+    }
+
+    .face.front{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      transform: rotateY(180deg);
+      font-size:40px;
+    }
+
+    .face.back{
+      background: linear-gradient(135deg, rgba(255,255,255,0.025), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.035);
+      color: rgba(255,255,255,0.95);
+      display:flex;flex-direction:column;gap:6px;justify-content:center;align-items:center;
+    }
+    .face.back .pattern{
+      width:60%;height:60%;opacity:0.92;filter:drop-shadow(0 6px 18px rgba(7,10,26,0.5));
+    }
+
+    /* small icon style for front */
+    .icon-wrap{
+      width:68%;height:68%;display:grid;place-items:center;border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.96));
+      transform: translateZ(30px) scale(0.98);
+      box-shadow: 0 6px 16px rgba(14,18,30,0.25);
+    }
+
+    /* disabled look when matched */
+    .card.matched .inner{transform:rotateY(180deg)}
+    .card.matched{cursor:default;opacity:0.96;filter:grayscale(0.01) saturate(1.02)}
+    .card.matched .face.front{box-shadow: 0 6px 30px rgba(124,58,237,0.12); border:1px solid rgba(124,58,237,0.12)}
+
+    /* Modal (win) */
+    .modal{
+      position:fixed;left:0;top:0;right:0;bottom:0;display:grid;place-items:center;
+      background:rgba(2,6,23,0.5);backdrop-filter: blur(5px);z-index:120;
+      opacity:0;pointer-events:none;transition:opacity 240ms ease;
+    }
+    .modal.show{opacity:1;pointer-events:auto}
+    .modal-card{
+      width:min(480px,92%);padding:22px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      text-align:center;border:1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 20px 60px rgba(3,8,25,0.6);
+    }
+    .modal-card h2{margin:0 0 6px 0;font-size:20px}
+    .modal-row{display:flex;gap:12px;justify-content:center;margin-top:10px}
+    .stat-chip{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02);min-width:96px}
+
+    /* Responsive */
+    @media (max-width:980px){
+      .panel{grid-template-columns:1fr; padding:16px}
+      .grid{grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px}
+    }
+    @media (max-width:520px){
+      :root{--card-w:84px}
+      .grid{gap:10px}
+      .panel{padding:14px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel" aria-live="polite">
+      <!-- SIDEBAR -->
+      <aside class="sidebar" aria-hidden="false">
+        <div class="title">
+          <div class="logo">MM</div>
+          <div>
+            <h1>Memory Match</h1>
+            <p class="lead">Find pairs. Fast. Finesse counts.</p>
+          </div>
+        </div>
+
+        <div class="stats" role="status" aria-atomic="true">
+          <div class="stat">
+            <div class="label">Moves</div>
+            <div id="moves" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Matches</div>
+            <div id="matches" class="value">0 / 8</div>
+          </div>
+          <div class="stat">
+            <div class="label">Time</div>
+            <div id="timer" class="value">0s</div>
+          </div>
+          <div class="stat">
+            <div class="label">Stars</div>
+            <div id="stars" class="value">★★★</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="label" style="font-size:12px;margin-bottom:8px;color:rgba(230,238,248,0.6)">Progress</div>
+          <div class="progress-bar" aria-hidden="true"><i id="progressInner"></i></div>
+        </div>
+
+        <div class="controls">
+          <button id="restartBtn" class="btn">🔁 Restart</button>
+          <button id="hintBtn" class="btn secondary">💡 Hint</button>
+        </div>
+
+        <div style="width:100%;margin-top:6px;text-align:center;color:rgba(230,238,248,0.6);font-size:12px">
+          Pro tip: finish with fewer moves for more stars.
+        </div>
+      </aside>
+
+      <!-- GAME AREA -->
+      <main class="board-wrap">
+        <div class="board-header">
+          <div>
+            <div class="subtitle">8 Pairs — 16 Cards</div>
+            <div class="small-meta" style="margin-top:6px">Tap or click any card to begin</div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center">
+            <div style="font-size:13px;color:rgba(230,238,248,0.66)">Moves: <strong id="movesMini">0</strong></div>
+            <div style="font-size:13px;color:rgba(230,238,248,0.66)">Time: <strong id="timerMini">0s</strong></div>
+          </div>
+        </div>
+
+        <section class="grid" id="grid" role="grid" aria-label="Memory cards"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Win Modal -->
+  <div class="modal" id="winModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <h2 id="winTitle">You did it!</h2>
+      <p id="winText" style="color:rgba(230,238,248,0.78);margin-top:6px">Great memory — here's how you performed.</p>
+
+      <div class="modal-row" style="margin-top:14px">
+        <div class="stat-chip">
+          <div style="font-size:12px;color:rgba(230,238,248,0.6)">Time</div>
+          <div id="winTime" style="font-weight:700">0s</div>
+        </div>
+        <div class="stat-chip">
+          <div style="font-size:12px;color:rgba(230,238,248,0.6)">Moves</div>
+          <div id="winMoves" style="font-weight:700">0</div>
+        </div>
+        <div class="stat-chip">
+          <div style="font-size:12px;color:rgba(230,238,248,0.6)">Stars</div>
+          <div id="winStars" style="font-weight:700">★★★</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">
+        <button id="playAgain" class="btn">Play Again</button>
+        <button id="closeModal" class="btn secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***** ICON SET (8 unique SVG strings) *****/
+    // Using inline SVG ensures crisp icons and no external images.
+    const ICONS = [
+      // Star
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#7c3aed" xmlns="http://www.w3.org/2000/svg"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`,
+      // Heart
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#ef4444" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s-7-4.35-9.5-7.36C-1 8.5 4 3.5 8 6.5 9.87 8.18 12 10 12 10s2.13-1.82 4-3.5c4-3 9 2 5.5 7.14C19 16.65 12 21 12 21z"/></svg>`,
+      // Bolt
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#f59e0b" xmlns="http://www.w3.org/2000/svg"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>`,
+      // Feather
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#06b6d4" xmlns="http://www.w3.org/2000/svg"><path d="M21 3c0 0-3 1-6 4s-4 6-4 6c-3 3-6 6-6 6l2 2 6-6c0 0 4-1 6-3s4-6 4-6-3-3-8-1z"/></svg>`,
+      // Moon
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#94a3b8" xmlns="http://www.w3.org/2000/svg"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`,
+      // Leaf
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#10b981" xmlns="http://www.w3.org/2000/svg"><path d="M12 2s7 3 10 9-4 11-10 11S2 17 2 9 12 2 12 2z"/></svg>`,
+      // Anchor
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#60a5fa" xmlns="http://www.w3.org/2000/svg"><path d="M12 2v10a4 4 0 1 0 4 4h2a6 6 0 1 1-6-6V2z"/></svg>`,
+      // Hexagon
+      `<svg viewBox="0 0 24 24" width="56" height="56" fill="#f472b6" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l8 4v8l-8 4-8-4V6l8-4z"/></svg>`
+    ];
+
+    /***** STATE *****/
+    const PAIRS = 8; // number of unique pairs
+    let deck = [];   // duplicated + shuffled icons
+    let firstCard = null;
+    let secondCard = null;
+    let lock = false;
+    let moves = 0;
+    let matches = 0;
+    let timer = 0;
+    let timerInterval = null;
+    let started = false;
+
+    // DOM
+    const grid = document.getElementById('grid');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    const timerEl = document.getElementById('timer');
+    const starsEl = document.getElementById('stars');
+    const progressInner = document.getElementById('progressInner');
+    const restartBtn = document.getElementById('restartBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const movesMini = document.getElementById('movesMini');
+    const timerMini = document.getElementById('timerMini');
+
+    const winModal = document.getElementById('winModal');
+    const playAgain = document.getElementById('playAgain');
+    const closeModal = document.getElementById('closeModal');
+    const winTime = document.getElementById('winTime');
+    const winMoves = document.getElementById('winMoves');
+    const winStars = document.getElementById('winStars');
+
+    /***** UTIL: Fisher-Yates shuffle *****/
+    function shuffleArray(a){
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /***** CREATE DECK *****/
+    function makeDeck(){
+      // duplicate the ICONS (we already have 8)
+      deck = [...ICONS.slice(0,PAIRS), ...ICONS.slice(0,PAIRS)];
+      shuffleArray(deck);
+    }
+
+    /***** RENDER *****/
+    function renderBoard(){
+      grid.innerHTML = '';
+      deck.forEach((iconHtml, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.setAttribute('data-id', idx);
+        card.setAttribute('data-key', hash(iconHtml)); // small key to compare
+        card.setAttribute('role','button');
+        card.setAttribute('aria-label','Memory card');
+        card.innerHTML = `
+          <div class="inner">
+            <div class="face back">
+              <svg class="pattern" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#7c3aed" stop-opacity="0.18"/><stop offset="1" stop-color="#06b6d4" stop-opacity="0.12"/></linearGradient></defs>
+                  <rect width="128" height="128" rx="12" fill="url(#g)"/>
+                  <g fill="#ffffff" opacity="0.12">
+                    <circle cx="32" cy="32" r="6"/>
+                    <circle cx="96" cy="96" r="6"/>
+                    <circle cx="32" cy="96" r="4"/>
+                    <circle cx="96" cy="32" r="4"/>
+                  </g>
+              </svg>
+            </div>
+            <div class="face front" aria-hidden="true">
+              <div class="icon-wrap">${iconHtml}</div>
+            </div>
+          </div>
+        `;
+        // event
+        card.addEventListener('click', onCardClick);
+        grid.appendChild(card);
+      });
+    }
+
+    // small deterministic hash of the icon HTML for equality check
+    function hash(s){
+      let h = 0;
+      for(let i=0;i<s.length;i++){ h = ((h<<5)-h) + s.charCodeAt(i); h |= 0; }
+      return String(h);
+    }
+
+    /***** TIMER *****/
+    function startTimer(){
+      if(timerInterval) return;
+      timerInterval = setInterval(()=>{
+        timer++;
+        timerEl.textContent = timer + 's';
+        timerMini.textContent = timer + 's';
+      },1000);
+    }
+    function stopTimer(){
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    /***** UI UPDATES *****/
+    function updateStats(){
+      movesEl.textContent = moves;
+      matchesEl.textContent = `${matches} / ${PAIRS}`;
+      movesMini.textContent = moves;
+      starsEl.textContent = starRating();
+      progressInner.style.width = `${(matches/PAIRS)*100}%`;
+    }
+
+    function starRating(){
+      // simple heuristic: 3 stars = <= 14 moves, 2 stars <= 20, else 1
+      if(moves <= 14 && timer <= 40) return '★★★';
+      if(moves <= 20 && timer <= 70) return '★★☆';
+      if(moves <= 28) return '★☆☆';
+      return '☆☆☆';
+    }
+
+    /***** GAME LOGIC *****/
+    function onCardClick(e){
+      const card = e.currentTarget;
+
+      if(lock) return;
+      if(card === firstCard) return;          // prevent clicking same card twice
+      if(card.classList.contains('matched')) return;
+
+      // flip
+      card.classList.add('flip');
+
+      if(!started){
+        started = true;
+        startTimer();
+      }
+
+      if(!firstCard){
+        firstCard = card;
+        return;
+      }
+
+      secondCard = card;
+      lock = true; // prevent further clicks until resolved
+      moves++;
+      updateStats();
+
+      // check match by comparing data-key (hash)
+      const firstKey = firstCard.getAttribute('data-key');
+      const secondKey = secondCard.getAttribute('data-key');
+
+      if(firstKey === secondKey){
+        // match
+        setTimeout(()=>{
+          firstCard.classList.add('matched');
+          secondCard.classList.add('matched');
+          // small matched pulse
+          firstCard.style.transition = 'transform 300ms ease';
+          secondCard.style.transition = 'transform 300ms ease';
+          matches++;
+          resetTurn();
+          updateStats();
+          // winning
+          if(matches === PAIRS){
+            onWin();
+          }
+        }, 350);
+      } else {
+        // not a match -> flip back after short delay
+        setTimeout(()=>{
+          firstCard.classList.remove('flip');
+          secondCard.classList.remove('flip');
+          resetTurn();
+        }, 800);
+      }
+    }
+
+    function resetTurn(){
+      [firstCard, secondCard] = [null, null];
+      lock = false;
+    }
+
+    /***** HINT (brief reveal) *****/
+    function hintShow(){
+      if(started) return; // only allow hint before start for fairness
+      const cards = Array.from(document.querySelectorAll('.card'));
+      // reveal all quickly then hide
+      cards.forEach((c,i)=>{
+        setTimeout(()=> c.classList.add('flip'), i*60);
+      });
+      setTimeout(()=>{
+        cards.reverse().forEach((c,i)=> setTimeout(()=> c.classList.remove('flip'), i*50));
+      }, 1000 + cards.length*60);
+    }
+
+    /***** RESET / RESTART *****/
+    function restart(shuffle=true){
+      stopTimer();
+      started = false;
+      timer = 0;
+      moves = 0;
+      matches = 0;
+      firstCard = null;
+      secondCard = null;
+      lock = false;
+      timerEl.textContent = '0s';
+      timerMini.textContent = '0s';
+      movesEl.textContent = '0';
+      matchesEl.textContent = `0 / ${PAIRS}`;
+      progressInner.style.width = '0%';
+      starsEl.textContent = '★★★';
+      if(shuffle) makeDeck();
+      renderBoard();
+      // small entrance animation
+      const cards = document.querySelectorAll('.card');
+      cards.forEach((c,i)=>{ c.style.opacity=0; c.style.transform='translateY(8px) scale(.995)'; setTimeout(()=>{ c.style.transition='opacity 420ms cubic-bezier(.2,.9,.2,1), transform 420ms cubic-bezier(.2,.9,.2,1)'; c.style.opacity=1; c.style.transform='translateY(0) scale(1)'; }, 60*i)} );
+    }
+
+    /***** WIN ACTION *****/
+    function onWin(){
+      stopTimer();
+      // small celebratory animation (cards pulse)
+      const matchedCards = document.querySelectorAll('.card.matched');
+      matchedCards.forEach((c, i)=> setTimeout(()=> c.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}], {duration:420, easing:'ease-out'}), i*60));
+      // fill modal stats
+      winTime.textContent = timer + 's';
+      winMoves.textContent = moves;
+      winStars.textContent = starRating();
+
+      // show modal
+      showModal();
+    }
+
+    function showModal(){
+      winModal.classList.add('show');
+      winModal.setAttribute('aria-hidden','false');
+    }
+    function hideModal(){
+      winModal.classList.remove('show');
+      winModal.setAttribute('aria-hidden','true');
+    }
+
+    /***** EVENTS *****/
+    restartBtn.addEventListener('click', ()=> restart(true));
+    playAgain.addEventListener('click', ()=> { hideModal(); restart(true); });
+    closeModal.addEventListener('click', ()=> { hideModal(); });
+    hintBtn.addEventListener('click', hintShow);
+
+    // Accessibility: close modal on Escape
+    document.addEventListener('keydown', (e)=> { if(e.key === 'Escape') hideModal(); });
+
+    /***** INIT *****/
+    makeDeck();
+    restart(false); // render board without reshuffling again
+  </script>
+</body>
+</html>
